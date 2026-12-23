@@ -11,6 +11,18 @@ An agentic AI web application that analyzes a user's profile or resume, identifi
   * `course-finder`: Searches the open web for courses grouped by recommended search topics.
 * **FastAPI Backend:** Exposes REST and streaming endpoints (including `/recommend-courses`) with CORS support and performance logging.
 
+## Snapshots
+![Swagger Screenshot](data/snapshots/swagger.png)
+![ Screenshot](data/snapshots/FirstScreen.png)
+
+![ Screenshot](data/snapshots/SecondScreen.png)
+
+![ Screenshot](data/snapshots/ThirdScreen.png)
+![ Screenshot](data/snapshots/FourthScreen.png)
+
+![ Screenshot](data/snapshots/FifthScreen.png)
+
+
 ## Project Structure
 
 ```text
