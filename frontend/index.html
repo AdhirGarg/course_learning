@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Verifier & Course Recommender</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      margin: 0;
+      padding: 2rem 1rem;
+      line-height: 1.6;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 2rem; }
+    header h1 { font-size: 1.85rem; margin: 0 0 0.4rem; }
+    header p { margin: 0; color: var(--text-muted); }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.75rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      margin-bottom: 1.5rem;
+    }
+    .drop-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 1.75rem;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      margin-bottom: 1.25rem;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--primary); background: #eff6ff; }
+    .drop-zone input[type="file"] { display: none; }
+    .file-name { margin-top: 0.5rem; font-weight: 600; color: var(--primary); }
+
+    label { display: block; font-weight: 600; margin-bottom: 0.4rem; font-size: 0.95rem; }
+    input[type="text"] {
+      width: 100%;
+      padding: 0.7rem;
+      margin-bottom: 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    button {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.85rem 1.5rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .loader-box {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .loader-box.active { display: flex; }
+    .spinner {
+      width: 20px; height: 20px;
+      border: 3px solid #cbd5e1;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-banner {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+    }
+
+    h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
+    .tag-container { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+    .tag {
+      background: #dcfce7;
+      color: #166534;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    /* Interactive Choice Pills */
+    .choice-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.85rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      background: #f8fafc;
+      cursor: pointer;
+      font-size: 0.9rem;
+      user-select: none;
+    }
+    .choice-pill input { accent-color: var(--primary); cursor: pointer; }
+    .choice-pill:has(input:checked) {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: #1e40af;
+      font-weight: 600;
+    }
+
+    .inline-add { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .inline-add input { margin-bottom: 0; }
+    .inline-add button { width: auto; padding: 0.7rem 1.1rem; background: #334155; }
+
+    .course-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      background: #f8fafc;
+    }
+    .course-header { display: flex; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.4rem; }
+    .course-title { font-weight: 600; font-size: 1.05rem; color: var(--primary); text-decoration: none; }
+    .course-title:hover { text-decoration: underline; }
+    .platform-badge {
+      background: #e0e7ff; color: #1e40af;
+      font-size: 0.75rem; font-weight: 700;
+      padding: 0.2rem 0.6rem; border-radius: 6px;
+    }
+    .course-reason { margin: 0; font-size: 0.92rem; color: var(--text-muted); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Resume Verifier & Course Recommender</h1>
+      <p>Step 1: Verify your profile • Step 2: Confirm skill gaps & platforms • Step 3: Get courses</p>
+    </header>
+
+    <!-- STEP 1: UPLOAD & VERIFY -->
+    <div class="card">
+      <form id="uploadForm">
+        <div class="drop-zone" id="dropZone">
+          <p style="margin: 0; font-weight: 500;">Drag & drop your PDF here, or <u>click to browse</u></p>
+          <input type="file" id="resumeFile" accept=".pdf" required />
+          <div class="file-name" id="fileNameDisplay"></div>
+        </div>
+
+        <label for="targetRole">Target Role or Career Goal (Optional)</label>
+        <input type="text" id="targetRole" placeholder="e.g., AI Engineer, Cloud Developer, Data Scientist" />
+
+        <button type="submit" id="analyzeBtn">Step 1: Analyze & Verify Profile</button>
+      </form>
+
+      <div class="loader-box" id="analyzeLoader">
+        <div class="spinner"></div>
+        <span>Parsing PDF and verifying skills & experience...</span>
+      </div>
+      <div class="error-banner" id="errorBanner"></div>
+    </div>
+
+    <!-- STEP 2: VERIFICATION RESULTS + USER CONFIRMATION -->
+    <div id="verificationSection" class="hidden">
+      <div class="card">
+        <h2>Candidate Overview</h2>
+        <p id="candidateSummary" style="margin-top: 0; color: #334155;"></p>
+
+        <h2>Experience Verification</h2>
+        <p id="experienceVerification" style="color: #334155;"></p>
+
+        <h2>Verified Skills</h2>
+        <div class="tag-container" id="verifiedSkills"></div>
+
+        <h2>Certifications</h2>
+        <div class="tag-container" id="certificationsList"></div>
+        
+      </div>
+
+      <div class="card" style="border-color: #93c5fd;">
+        <h2>Step 2: Confirm Topics & Platforms Before Searching Courses</h2>
+        <p style="margin-top: 0; font-size: 0.92rem; color: var(--text-muted);">
+          Uncheck topics you already know, add custom skills, and choose your preferred learning platforms:
+        </p>
+
+        <label>1. Confirm Skill Gaps / Topics to Learn</label>
+        <div class="tag-container" id="gapChoices"></div>
+
+        <div class="inline-add">
+          <input type="text" id="customTopicInput" placeholder="Add another skill or topic (e.g., Kubernetes, RAG)..." />
+          <button type="button" id="addTopicBtn">+ Add</button>
+        </div>
+
+        <label>2. Preferred Platforms</label>
+        <div class="tag-container" id="platformChoices">
+          <label class="choice-pill"><input type="checkbox" value="Microsoft Learn" checked /> Microsoft Learn</label>
+          <label class="choice-pill"><input type="checkbox" value="NPTEL" checked /> NPTEL</label>
+          <label class="choice-pill"><input type="checkbox" value="Coursera" checked /> Coursera</label>
+          <label class="choice-pill"><input type="checkbox" value="Udemy" /> Udemy</label>
+          <label class="choice-pill"><input type="checkbox" value="edX" /> edX</label>
+          <label class="choice-pill"><input type="checkbox" value="YouTube" /> YouTube</label>
+        </div>
+
+        <button type="button" id="findCoursesBtn">Step 3: Find Courses for Selected Choices</button>
+
+        <div class="loader-box" id="coursesLoader">
+          <div class="spinner"></div>
+          <span>Searching Microsoft Learn and course platforms...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: RECOMMENDED COURSES -->
+    <div id="coursesSection" class="card hidden">
+      <h2>Recommended Courses & Learning Modules</h2>
+      <div id="coursesList"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

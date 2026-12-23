@@ -1,0 +1,17 @@
+{
+    "mcpServers": {
+      "profile-parser": {
+        "command": "python",
+        "args": ["mcp_servers/profile_parser_mcp.py"]
+      },
+      "course-finder": {
+        "command": "python",
+        "args": ["mcp_servers/course_mcp.py"]
+      },
+      "microsoft-learn": {
+        "type": "http",
+        "url": "https://learn.microsoft.com/api/mcp"
+      }
+    }
+  }
+  
